@@ -198,9 +198,8 @@ export default function AdhocQuotePage() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⬡"
       heading={`PRICING A LINE OF ${lineEdit.origin.label.toUpperCase()}`}
-      badge={isLoading ? 'LOADING' : `${role.toUpperCase()} SESSION`}
+      badge={isLoading ? 'LOADING' : undefined}
       sidebarWidthCh={44}
       sidebarMobileOrder="top"
       sidebar={

@@ -397,15 +397,9 @@ export default function QuotePage() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⬡"
       heading={heading}
       badge={isLoading ? 'LOADING' : isSaving ? 'SAVING' : lastSaved.current ? 'SAVED' : undefined}
-      navRight={<ActionButton onClick={() => router.push('/glass')}>BACK TO QUOTES</ActionButton>}
-      actionItems={[
-        ...(isLoading ? [] : readOnly ? readOnlyActions : draftActions),
-        { body: 'Reload', onClick: load },
-        { body: 'Close', onClick: () => router.push('/glass') },
-      ]}
+      actionItems={isLoading ? [] : readOnly ? readOnlyActions : draftActions}
     >
       {error ? (
         <Card title="ERROR">

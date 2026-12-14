@@ -352,77 +352,15 @@ export default function OrderDashboardPage() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⬡"
-      navRight={<ActionButton onClick={() => router.push('/glass/new')}>NEW ORDER</ActionButton>}
-      heading="PURCHASE ORDER DASHBOARD"
-      badge={`${ordersInScope.length} TOTAL`}
-      // The filters fit in 30ch. The lists use the rest of the width to keep each row on one line.
-      sidebarWidthCh={30}
-      sidebarMobileOrder="top"
-      sidebar={
-        <>
-          <Card title="ORDER LIST FILTERS">
-            <Text>CUSTOMER</Text>
-            <select value={customerFilter} onChange={(event) => setCustomerFilter(event.target.value)}>
-              <option value="">All customers</option>
-              {activeCustomers.map((customer) => (
-                <option key={customer.id} value={customer.id}>
-                  {customer.name}
-                </option>
-              ))}
-            </select>
-            <br />
-
-            <Text>QUOTE STATUS</Text>
-            <select value={quoteStatusFilter} onChange={(event) => setQuoteStatusFilter(event.target.value as QuoteStatus | '')}>
-              <option value="">All quote statuses</option>
-              {QUOTE_STATUS_ORDER.map((status) => (
-                <option key={status} value={status}>
-                  {QUOTE_STATUS_LABELS[status]}
-                </option>
-              ))}
-            </select>
-            <br />
-
-            <Text>ORDER STATUS</Text>
-            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as OrderStatus | '')}>
-              <option value="">All order statuses</option>
-              {ORDER_STATUS_OPTIONS.map((status) => (
-                <option key={status} value={status}>
-                  {statusLabel(status)}
-                </option>
-              ))}
-            </select>
-            <br />
-
-            <Text>ARCHIVE</Text>
-            <select value={archiveFilter} onChange={(event) => setArchiveFilter(event.target.value as ArchiveFilter)}>
-              <option value="active">Active orders only</option>
-              <option value="all">All orders</option>
-              <option value="archived">Archived only</option>
-            </select>
-            <br />
-
-            <Input label="RECEIVED DATE FROM" type="date" name="received_from" value={dateFromFilter} onChange={(event) => setDateFromFilter(event.target.value)} />
-            <Input label="RECEIVED DATE TO" type="date" name="received_to" value={dateToFilter} onChange={(event) => setDateToFilter(event.target.value)} />
-          </Card>
-        </>
-      }
+      heading="ORDERS"
       actionItems={[
         {
-          hotkey: '⌘+N',
-          body: 'New PO',
+          body: 'New Quote',
+          onClick: role === 'readonly' ? undefined : () => router.push('/glass/quotes/new'),
+        },
+        {
+          body: 'New Order',
           onClick: () => router.push('/glass/new'),
-        },
-        {
-          hotkey: '⌘+R',
-          body: 'Reload Data',
-          onClick: () => loadData(),
-        },
-        {
-          hotkey: '⌘+C',
-          body: 'Customers',
-          onClick: () => router.push('/glass/clients'),
         },
       ]}
     >
@@ -446,6 +384,54 @@ export default function OrderDashboardPage() {
         </Card>
       )}
 
+      <Card title="ORDER LIST FILTERS">
+        <div className="app-row">
+          <div>
+            <Text>CUSTOMER</Text>
+            <select value={customerFilter} onChange={(event) => setCustomerFilter(event.target.value)}>
+              <option value="">All customers</option>
+              {activeCustomers.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <Text>QUOTE STATUS</Text>
+            <select value={quoteStatusFilter} onChange={(event) => setQuoteStatusFilter(event.target.value as QuoteStatus | '')}>
+              <option value="">All quote statuses</option>
+              {QUOTE_STATUS_ORDER.map((status) => (
+                <option key={status} value={status}>
+                  {QUOTE_STATUS_LABELS[status]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <Text>ORDER STATUS</Text>
+            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as OrderStatus | '')}>
+              <option value="">All order statuses</option>
+              {ORDER_STATUS_OPTIONS.map((status) => (
+                <option key={status} value={status}>
+                  {statusLabel(status)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <Text>ARCHIVE</Text>
+            <select value={archiveFilter} onChange={(event) => setArchiveFilter(event.target.value as ArchiveFilter)}>
+              <option value="active">Active orders only</option>
+              <option value="all">All orders</option>
+              <option value="archived">Archived only</option>
+            </select>
+          </div>
+          <Input label="RECEIVED DATE FROM" type="date" name="received_from" value={dateFromFilter} onChange={(event) => setDateFromFilter(event.target.value)} />
+          <Input label="RECEIVED DATE TO" type="date" name="received_to" value={dateToFilter} onChange={(event) => setDateToFilter(event.target.value)} />
+        </div>
+      </Card>
+
       <Card title={`QUOTES (${filteredQuotes.length})`}>
         <RowSpaceBetween>
           <Text>
@@ -457,12 +443,7 @@ export default function OrderDashboardPage() {
                 <ActionButton onClick={role === 'readonly' ? undefined : () => convertQuotes(selectedRecords)}>Convert {selectedCount} To One Order</ActionButton>{' '}
               </>
             ) : null}
-            {selectedCount ? (
-              <>
-                <ActionButton onClick={() => setSelectedQuotes(new Set())}>Clear</ActionButton>{' '}
-              </>
-            ) : null}
-            <ActionButton onClick={role === 'readonly' ? undefined : () => router.push('/glass/quotes/new')}>New Quote</ActionButton>
+            {selectedCount ? <ActionButton onClick={() => setSelectedQuotes(new Set())}>Clear</ActionButton> : null}
           </Text>
         </RowSpaceBetween>
         {quoteError ? (
@@ -490,9 +471,11 @@ export default function OrderDashboardPage() {
               const customer = quote.customer || 'Walk-in';
 
               return (
-                <TableRow key={quote.id}>
+                <TableRow key={quote.id} onOpen={() => router.push(`/glass/quotes/${quote.id}`)}>
                   <TableColumn>
-                    <input type="checkbox" checked={selectedQuotes.has(quote.id)} disabled={!quote.draft} aria-label={`Put ${quote.name || 'this quote'} on an order`} onChange={() => toggleQuote(quote.id)} />
+                    <label>
+                      <input type="checkbox" checked={selectedQuotes.has(quote.id)} disabled={!quote.draft} aria-label={`Put ${quote.name || 'this quote'} on an order`} onChange={() => toggleQuote(quote.id)} />
+                    </label>
                   </TableColumn>
                   <TableColumn data-fill title={label}>
                     {label}
@@ -555,7 +538,7 @@ export default function OrderDashboardPage() {
               const customerName = customerMap[order.customer_id]?.name || 'Unknown Customer';
 
               return (
-                <TableRow key={order.id}>
+                <TableRow key={order.id} onOpen={() => router.push(`/glass/new?orderId=${order.id}`)}>
                   <TableColumn>{order.po_number}</TableColumn>
                   <TableColumn data-fill title={customerName}>
                     {customerName}

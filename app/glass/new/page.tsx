@@ -11,6 +11,7 @@ import CustomerPicker from '@components/CustomerPicker';
 import Card from '@components/Card';
 import CardDouble from '@components/CardDouble';
 import Input from '@components/Input';
+import { useConfirm } from '@components/modals/ModalConfirm';
 import RowSpaceBetween from '@components/RowSpaceBetween';
 import Table from '@components/Table';
 import TableColumn from '@components/TableColumn';
@@ -63,6 +64,7 @@ function normalizeCustomerLookupName(value: string): string {
 
 export default function NewPurchaseOrderPage() {
   const router = useRouter();
+  const confirm = useConfirm();
 
   const [role, setRole] = useState<UserRole>('readonly');
 
@@ -327,7 +329,10 @@ export default function NewPurchaseOrderPage() {
     setActiveLineId(next.localId);
   }
 
-  function removeLineDraft(localId: string) {
+  async function removeLineDraft(localId: string) {
+    if (lineDrafts.length === 1 || !(await confirm('REMOVE LINE', 'Remove this line from the order?'))) {
+      return;
+    }
     setLineDrafts((prev) => {
       if (prev.length === 1) {
         return prev;
@@ -582,6 +587,12 @@ export default function NewPurchaseOrderPage() {
     }
   }
 
+  async function cancelOrder() {
+    if (await confirm('CANCEL ORDER', `Cancel order ${orderForm.poNumber.trim() || 'with no PO number'}?`)) {
+      await updateOrderLifecycle({ status: 'cancelled' });
+    }
+  }
+
   async function updateOrderLifecycle(partial: { status?: OrderStatus; archivedAt?: string | null }) {
     if (!canEditOrders || !isEditingOrder || !orderForm.id) {
       return;
@@ -657,10 +668,8 @@ export default function NewPurchaseOrderPage() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⬡"
-      navRight={<ActionButton onClick={() => router.push('/glass')}>BACK TO DASHBOARD</ActionButton>}
-      heading={isEditingOrder ? 'EDIT PURCHASE ORDER' : 'CREATE PURCHASE ORDER'}
-      badge={isSaving ? 'SAVING' : isEditingOrder ? 'EDIT MODE' : 'NEW ORDER'}
+      heading={isEditingOrder ? 'EDIT ORDER' : 'NEW ORDER'}
+      badge={isSaving ? 'SAVING' : undefined}
       sidebarWidthCh={44}
       sidebarMobileOrder="bottom"
       sidebar={
@@ -681,7 +690,7 @@ export default function NewPurchaseOrderPage() {
               </RowSpaceBetween>
               <br />
               <RowSpaceBetween>
-                <ActionButton onClick={() => updateOrderLifecycle({ status: 'cancelled' })}>Cancel Order</ActionButton>
+                <ActionButton onClick={cancelOrder}>Cancel Order</ActionButton>
                 <ActionButton onClick={() => updateOrderLifecycle({ archivedAt: archivedAt ? null : new Date().toISOString() })}>{archivedAt ? 'Unarchive Order' : 'Archive Order'}</ActionButton>
               </RowSpaceBetween>
             </>
@@ -699,24 +708,8 @@ export default function NewPurchaseOrderPage() {
       }
       actionItems={[
         {
-          hotkey: '⌘+S',
           body: isSaving ? 'Saving...' : 'Save Order',
           onClick: () => handleSaveOrder({ orderForm, lineDrafts, loadedLineIds, isEditingOrder, archivedAt }, { customerProducts, canEdit: canEditOrders, stay: false }),
-        },
-        {
-          hotkey: '⌘+N',
-          body: 'Add Product Line',
-          onClick: () => addLineDraft('existing_config'),
-        },
-        {
-          hotkey: '⌘+A',
-          body: 'Add Ad Hoc Line',
-          onClick: () => addLineDraft('adhoc_calculator'),
-        },
-        {
-          hotkey: '⌘+B',
-          body: 'Back',
-          onClick: () => router.push('/glass'),
         },
       ]}
     >

@@ -1,7 +1,7 @@
 # A quote for a job
 
 A quote for a job holds lines of every kind: windows, awnings and cut glass. Its page is
-`/glass/quotes/<id>`. "New Quote" on the quote list at `/glass` opens `/glass/quotes/new`.
+`/glass/quotes/<id>`. "New Quote" in the toolbar of the Dashboard and of Orders opens `/glass/quotes/new`.
 
 | Part | Location |
 | --- | --- |
@@ -21,7 +21,7 @@ storage during the trip.
 
 A calculator prices only a line that a quote or an order sends. The calculator keeps no quote of its
 own, so it does not name, save, print or convert a quote. A calculator that opens with no line prices
-nothing and shows the way to a new quote. The navigation therefore has no calculator section.
+nothing and shows the way to a new quote. The navigation therefore has no calculator item. A calculator shows Orders selected.
 
 While a calculator prices a line, its toolbar offers only Save To Quote and Back To Quote. For a line
 of an order, Save To Order and Back To Order replace them. The toolbar is the only way out. Save To

@@ -15,7 +15,6 @@ import TableRow from '@components/TableRow';
 import Text from '@components/Text';
 
 import { usePricing } from '@components/PricingProvider';
-import { APP_ACCOUNT_SECTION_ITEMS } from '@utils/app-navigation';
 import { formatCurrency } from '@utils/order-management';
 import { AwningRates, DEFAULT_AWNING_RATES } from '@utils/awning-costing-rates';
 import { DEFAULT_WINDOW_RATES, WindowRates } from '@utils/window-costing-rates';
@@ -75,11 +74,8 @@ export default function RateDriftReport() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⚙"
-      navRight={<ActionButton onClick={() => router.push('/settings')}>BACK TO RATES</ActionButton>}
       heading="PRICE DRIFT"
-      sectionNavigationItems={APP_ACCOUNT_SECTION_ITEMS}
-      badge={isLoading ? 'LOADING' : material.length ? `${material.length} TO REVIEW` : 'LISTS AGREE'}
+      badge={isLoading ? 'LOADING' : material.length ? `${material.length} TO REVIEW` : undefined}
       sidebarWidthCh={44}
       sidebarMobileOrder="top"
       sidebar={

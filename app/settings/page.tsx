@@ -3,7 +3,6 @@
 import '@root/global.scss';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 
 import ActionButton from '@components/ActionButton';
 import Card from '@components/Card';
@@ -18,12 +17,10 @@ import Text from '@components/Text';
 import { RateAgeBadge, RateReviewCard } from '@components/RateAgeNotice';
 
 import { usePricing } from '@components/PricingProvider';
-import { APP_ACCOUNT_SECTION_ITEMS } from '@utils/app-navigation';
 import { EdgeworkType, GlassThickness, GlassType } from '@utils/calculations';
 
 
 export default function PricingSettings() {
-  const router = useRouter();
   const { pricingData, updatePricingData, resetToDefaults, source, updatedAt, isLoading, error } = usePricing();
   const [status, setStatus] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
   const [basePrices, setBasePrices] = useState(pricingData.basePrices);
@@ -108,11 +105,8 @@ export default function PricingSettings() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⚙"
-      navRight={<ActionButton onClick={() => router.push('/')}>BACK TO COSTING</ActionButton>}
-      heading="COSTING"
-      sectionNavigationItems={APP_ACCOUNT_SECTION_ITEMS}
-      badge={isLoading ? 'LOADING' : hasChanges ? 'UNSAVED CHANGES' : source === 'saved' ? 'SAVED RATES' : 'DEFAULT RATES'}
+      heading="GLASS RATES"
+      badge={isLoading ? 'LOADING' : hasChanges ? 'UNSAVED CHANGES' : undefined}
       sidebarWidthCh={44}
       sidebarMobileOrder="top"
       sidebar={
@@ -149,19 +143,12 @@ export default function PricingSettings() {
       }
       actionItems={[
         {
-          hotkey: '⌘+S',
           body: 'Save',
           onClick: handleSave,
         },
         {
-          hotkey: '⌘+R',
           body: 'Reset',
           onClick: handleReset,
-        },
-        {
-          hotkey: '⌘+B',
-          body: 'Back',
-          onClick: () => router.push('/'),
         },
       ]}
     >

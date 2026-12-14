@@ -21,7 +21,7 @@ import Text from '@components/Text';
 import WindowCostingGlossary from '@components/WindowCostingGlossary';
 import WindowCostingSheet from '@components/WindowCostingSheet';
 
-import { UserRole, formatCurrency } from '@utils/order-management';
+import { formatCurrency } from '@utils/order-management';
 import { defaultAdhocSpec } from '@utils/order-draft';
 import { LineEditRequest, LineEditResult, clearLineEditRequest, peekLineEditRequest, persistLineEditResult } from '@utils/line-editing';
 import { addQuoteLineAndContinue } from '@utils/quote-draft';
@@ -87,7 +87,6 @@ function formatStamp(stamp: string | null): string {
 export default function WindowCostingPage() {
   const router = useRouter();
 
-  const [role, setRole] = useState<UserRole>('readonly');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<{ tone: 'success' | 'warning'; message: string } | null>(null);
@@ -135,8 +134,6 @@ export default function WindowCostingPage() {
           router.push('/login');
           return;
         }
-
-        setRole(user.effectiveRole as UserRole);
 
         // An order or a quote sent one line to be priced. Load that line into the form.
         const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
@@ -279,9 +276,8 @@ export default function WindowCostingPage() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⬡"
       heading={`PRICING A LINE OF ${lineEdit.origin.label.toUpperCase()}`}
-      badge={isLoading ? 'LOADING' : `${role.toUpperCase()} SESSION`}
+      badge={isLoading ? 'LOADING' : undefined}
       sidebarWidthCh={48}
       sidebarMobileOrder="top"
       sidebar={

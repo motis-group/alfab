@@ -3,69 +3,36 @@
 import styles from '@components/page/AppSectionNav.module.scss';
 
 import ActionButton from '@components/ActionButton';
-import DropdownMenuTrigger from '@components/DropdownMenuTrigger';
-import { APP_WORK_SECTION_ITEMS, AppSectionItem } from '@utils/app-navigation';
+import AppSessionIndicator from '@components/page/AppSessionIndicator';
+import { APP_ACCOUNT_SECTION_ITEMS, APP_PRIMARY_ITEMS, AppSectionItem, selectedPrimaryHref, selectedSettingsHref } from '@utils/app-navigation';
 import { usePathname, useRouter } from 'next/navigation';
 
-function isSelectedPath(pathname: string, item: AppSectionItem): boolean {
-  if (item.items) {
-    return item.items.some((child) => isSelectedPath(pathname, child));
-  }
-
-  if (!item.href) {
-    return false;
-  }
-
-  // Orders is the section root, so it would otherwise match every page under it.
-  if (item.href === '/glass') {
-    return pathname === '/glass';
-  }
-
-  if (item.href === '/account') {
-    return pathname === '/account' || (pathname.startsWith('/account/') && !pathname.startsWith('/account/team'));
-  }
-
-  if (item.href === '/settings') {
-    return pathname === '/settings' || (pathname.startsWith('/settings/') && !pathname.startsWith('/settings/billing') && !pathname.startsWith('/settings/windows'));
-  }
-
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
-}
-
-interface AppSectionNavProps {
-  items?: AppSectionItem[];
-}
-
-export default function AppSectionNav({ items = APP_WORK_SECTION_ITEMS }: AppSectionNavProps) {
+export default function AppSectionNav() {
   const router = useRouter();
   const pathname = usePathname();
+  const primary = selectedPrimaryHref(pathname);
+  const settings = selectedSettingsHref(pathname);
+
+  const buttons = (items: AppSectionItem[], selected: string | null) =>
+    items.map((item) => (
+      <ActionButton key={item.href} isSelected={item.href === selected} onClick={() => router.push(item.href)}>
+        {item.label}
+      </ActionButton>
+    ));
 
   return (
-    <section className={styles.root} aria-label="Section navigation">
-      {items.map((item) => {
-        const selected = isSelectedPath(pathname, item);
-
-        if (item.items) {
-          return (
-            <DropdownMenuTrigger
-              key={item.label}
-              items={item.items.map((child) => ({
-                icon: '⊹',
-                children: child.label,
-                onClick: () => (child.href ? router.push(child.href) : undefined),
-              }))}
-            >
-              <ActionButton isSelected={selected}>{item.label}</ActionButton>
-            </DropdownMenuTrigger>
-          );
-        }
-
-        return (
-          <ActionButton key={item.href} isSelected={selected} onClick={() => (item.href ? router.push(item.href) : undefined)}>
-            {item.label}
-          </ActionButton>
-        );
-      })}
-    </section>
+    <>
+      <div className={styles.root}>
+        <nav className={styles.items} aria-label="Main navigation">
+          {buttons(APP_PRIMARY_ITEMS, primary)}
+        </nav>
+        <AppSessionIndicator />
+      </div>
+      {primary === '/settings' ? (
+        <nav className={`${styles.root} ${styles.items}`} aria-label="Settings navigation">
+          {buttons(APP_ACCOUNT_SECTION_ITEMS, settings)}
+        </nav>
+      ) : null}
+    </>
   );
 }
