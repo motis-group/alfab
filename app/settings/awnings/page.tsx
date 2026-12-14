@@ -14,7 +14,6 @@ import RowSpaceBetween from '@components/RowSpaceBetween';
 import Text from '@components/Text';
 import { RateAgeBadge, RateReviewCard } from '@components/RateAgeNotice';
 
-import { APP_ACCOUNT_SECTION_ITEMS } from '@utils/app-navigation';
 import { formatCurrency } from '@utils/order-management';
 import { fetchCurrentSessionUser, userCan } from '@utils/session-client';
 import { AwningRates, DEFAULT_AWNING_RATES, GLAZING_ORDER, mergeAwningRates } from '@utils/awning-costing-rates';
@@ -286,11 +285,8 @@ export default function AwningRatesSettings() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⚙"
-      navRight={<ActionButton onClick={() => router.push('/glass/awnings?editLine=1')}>BACK TO AWNING COSTING</ActionButton>}
       heading="AWNING RATES"
-      sectionNavigationItems={APP_ACCOUNT_SECTION_ITEMS}
-      badge={isLoading ? 'LOADING' : hasChanges ? 'UNSAVED CHANGES' : source === 'saved' ? 'SAVED RATES' : 'DEFAULT RATES'}
+      badge={isLoading ? 'LOADING' : hasChanges ? 'UNSAVED CHANGES' : undefined}
       sidebarWidthCh={44}
       sidebarMobileOrder="top"
       sidebar={
@@ -351,8 +347,7 @@ export default function AwningRatesSettings() {
         </>
       }
       actionItems={[
-        { hotkey: '⌘+S', body: 'Save', onClick: handleSave },
-        { hotkey: '⌘+B', body: 'Back', onClick: () => router.push('/glass/awnings?editLine=1') },
+        { body: 'Save', onClick: handleSave },
       ]}
     >
       <CardDouble title="PARTS">

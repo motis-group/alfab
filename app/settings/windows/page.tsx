@@ -21,7 +21,6 @@ import { AccuracySummary, measureAccuracy } from '@utils/estimate-accuracy';
 import { loadMeasuredLines } from '@utils/estimate-accuracy-store';
 import { DEFAULT_AWNING_RATES } from '@utils/awning-costing-rates';
 
-import { APP_ACCOUNT_SECTION_ITEMS } from '@utils/app-navigation';
 import { formatCurrency } from '@utils/order-management';
 import { fetchCurrentSessionUser, userCan } from '@utils/session-client';
 import WindowCostingGlossary from '@components/WindowCostingGlossary';
@@ -370,11 +369,8 @@ export default function WindowRatesSettings() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⚙"
-      navRight={<ActionButton onClick={() => router.push('/glass/windows?editLine=1')}>WINDOW COSTING</ActionButton>}
       heading="WINDOW RATES"
-      sectionNavigationItems={APP_ACCOUNT_SECTION_ITEMS}
-      badge={isLoading ? 'LOADING' : hasChanges ? 'UNSAVED CHANGES' : source === 'saved' ? 'SAVED RATES' : 'DEFAULT RATES'}
+      badge={isLoading ? 'LOADING' : hasChanges ? 'UNSAVED CHANGES' : undefined}
       sidebarWidthCh={44}
       sidebarMobileOrder="top"
       sidebar={
@@ -517,14 +513,8 @@ export default function WindowRatesSettings() {
       }
       actionItems={[
         {
-          hotkey: '⌘+S',
           body: 'Save',
           onClick: handleSave,
-        },
-        {
-          hotkey: '⌘+B',
-          body: 'Back',
-          onClick: () => router.push('/glass/windows?editLine=1'),
         },
       ]}
     >
@@ -608,7 +598,7 @@ export default function WindowRatesSettings() {
                     <TableRow>
                       <TableColumn className={cellClass} colSpan={3}>
                         <span style={{ opacity: 0.7 }}>The same glass is priced in the glass price list. This is that price, less the glass loading where it applies.</span>{' '}
-                        <ActionButton onClick={() => router.push('/settings')}>Open Glass Prices</ActionButton>
+                        <ActionButton onClick={() => router.push('/settings')}>Open Glass Rates</ActionButton>
                       </TableColumn>
                     </TableRow>
                   ) : null}

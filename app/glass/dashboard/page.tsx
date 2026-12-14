@@ -33,6 +33,7 @@ export default function DashboardPage() {
   const [quotes, setQuotes] = useState<QuoteRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isReadOnly, setIsReadOnly] = useState(true);
 
   const today = todayISODate();
 
@@ -62,6 +63,8 @@ export default function DashboardPage() {
         return;
       }
 
+      setIsReadOnly(user.effectiveRole === 'readonly');
+
       const db = createClient();
       const [customerRows, orderRows, quoteRecords] = await Promise.all([db.from(TABLE_CUSTOMERS).select('*'), db.from(TABLE_PURCHASE_ORDERS).select('*'), listQuoteRecords()]);
 
@@ -90,14 +93,11 @@ export default function DashboardPage() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⬡"
       heading="DASHBOARD"
       badge={isLoading ? 'LOADING' : overdue.length ? `${overdue.length} OVERDUE` : undefined}
-      navRight={<ActionButton onClick={() => router.push('/glass')}>ORDERS</ActionButton>}
       actionItems={[
-        { body: 'Orders', onClick: () => router.push('/glass') },
+        { body: 'New Quote', onClick: isReadOnly ? undefined : () => router.push('/glass/quotes/new') },
         { body: 'New Order', onClick: () => router.push('/glass/new') },
-        { body: 'Reload', onClick: load },
       ]}
       sidebarWidthCh={46}
       sidebarMobileOrder="top"
@@ -192,7 +192,7 @@ export default function DashboardPage() {
               <TableColumn>ACTIONS</TableColumn>
             </TableRow>
             {overdue.map((order) => (
-              <TableRow key={order.id}>
+              <TableRow key={order.id} onOpen={() => router.push(`/glass/new?orderId=${order.id}`)}>
                 <TableColumn>{order.po_number}</TableColumn>
                 <TableColumn data-fill title={customerName(order.customer_id)}>
                   {customerName(order.customer_id)}
@@ -223,7 +223,7 @@ export default function DashboardPage() {
               <TableColumn>ACTIONS</TableColumn>
             </TableRow>
             {dueSoon.map((order) => (
-              <TableRow key={order.id}>
+              <TableRow key={order.id} onOpen={() => router.push(`/glass/new?orderId=${order.id}`)}>
                 <TableColumn>{order.po_number}</TableColumn>
                 <TableColumn data-fill title={customerName(order.customer_id)}>
                   {customerName(order.customer_id)}
@@ -259,7 +259,7 @@ export default function DashboardPage() {
                 const customer = quote.customer || 'Walk-in';
 
                 return (
-                  <TableRow key={quote.id}>
+                  <TableRow key={quote.id} onOpen={() => router.push(`/glass/quotes/${quote.id}`)}>
                     <TableColumn data-fill title={name}>
                       {name}
                     </TableColumn>
@@ -290,7 +290,7 @@ export default function DashboardPage() {
               <TableColumn>ACTIONS</TableColumn>
             </TableRow>
             {recent.map((order) => (
-              <TableRow key={order.id}>
+              <TableRow key={order.id} onOpen={() => router.push(`/glass/new?orderId=${order.id}`)}>
                 <TableColumn>{order.po_number}</TableColumn>
                 <TableColumn data-fill title={customerName(order.customer_id)}>
                   {customerName(order.customer_id)}

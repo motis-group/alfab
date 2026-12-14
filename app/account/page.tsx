@@ -2,10 +2,9 @@
 
 import '@root/global.scss';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import ActionButton from '@components/ActionButton';
 import AppFrame from '@components/page/AppFrame';
 import Card from '@components/Card';
 import CardDouble from '@components/CardDouble';
@@ -18,7 +17,6 @@ import { useThemePreferences } from '@components/ThemeProvider';
 
 import { CurrentSessionUser, fetchCurrentSessionUser } from '@utils/session-client';
 import { THEME_MODE_OPTIONS, THEME_TINT_OPTIONS } from '@utils/theme-preferences';
-import { APP_ACCOUNT_SECTION_ITEMS } from '@utils/app-navigation';
 
 
 function formatRoleLabel(value: string | null | undefined): string {
@@ -36,16 +34,6 @@ export default function AccountSettingsPage() {
   const [currentUser, setCurrentUser] = useState<CurrentSessionUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const canManageTeam = currentUser?.role === 'superadmin' || currentUser?.effectiveRole === 'superadmin' || currentUser?.effectiveRole === 'admin';
-
-  const badgeText = useMemo(() => {
-    if (!currentUser) {
-      return 'LOADING';
-    }
-
-    return formatRoleLabel(currentUser.effectiveRole);
-  }, [currentUser]);
 
   const currentModeLabel = THEME_MODE_OPTIONS.find((option) => option.value === themePreferences.mode)?.label || 'Light';
   const currentTintLabel = THEME_TINT_OPTIONS.find((option) => option.value === themePreferences.tint)?.label || 'None';
@@ -77,10 +65,8 @@ export default function AccountSettingsPage() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⚙"
-      heading="ACCOUNT"
-      sectionNavigationItems={APP_ACCOUNT_SECTION_ITEMS}
-      badge={badgeText}
+      heading="APPEARANCE"
+      badge={isLoading ? 'LOADING' : undefined}
       sidebarWidthCh={48}
       sidebarMobileOrder="top"
       sidebar={
@@ -110,26 +96,8 @@ export default function AccountSettingsPage() {
               <Text style={{ opacity: 0.75 }}>{isSaving ? 'Saving appearance...' : `Saved: ${currentModeLabel} / ${currentTintLabel}`}</Text>
             )}
           </CardDouble>
-
-          {!isLoading && canManageTeam ? (
-            <Card title="TEAM ACCESS">
-              <ActionButton onClick={() => router.push('/account/team')}>Open Team Access</ActionButton>
-            </Card>
-          ) : null}
         </>
       }
-      actionItems={[
-        {
-          hotkey: '⌘+R',
-          body: 'Reload',
-          onClick: loadCurrentUser,
-        },
-        {
-          hotkey: '⌘+B',
-          body: 'Costing',
-          onClick: () => router.push('/settings'),
-        },
-      ]}
     >
       {!isLoading && currentUser ? (
         <CardDouble title="ACCOUNT SUMMARY">
@@ -148,12 +116,6 @@ export default function AccountSettingsPage() {
             </TableRow>
           </Table>
         </CardDouble>
-      ) : null}
-
-      {!isLoading && canManageTeam ? (
-        <Card title="TEAM ACCESS">
-          <ActionButton onClick={() => router.push('/account/team')}>Open Team Access</ActionButton>
-        </Card>
       ) : null}
     </AppFrame>
   );

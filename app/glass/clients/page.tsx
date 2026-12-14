@@ -2,7 +2,7 @@
 
 import '@root/global.scss';
 
-import { ChangeEvent, useEffect, useMemo, useState } from 'react';
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { GlassSpecification } from '@utils/calculations';
 
@@ -12,6 +12,7 @@ import CardDouble from '@components/CardDouble';
 import AppFrame from '@components/page/AppFrame';
 import CustomerPicker from '@components/CustomerPicker';
 import Input from '@components/Input';
+import { useConfirm } from '@components/modals/ModalConfirm';
 import RowSpaceBetween from '@components/RowSpaceBetween';
 import Table from '@components/Table';
 import TableColumn from '@components/TableColumn';
@@ -77,12 +78,11 @@ function createDefaultProductForm(): CustomerProductFormState {
   };
 }
 
-function activeStatusClassName(isActive?: boolean | null): string {
-  return isActive === false ? 'status-pill status-pill-warning' : 'status-pill status-pill-success';
-}
-
 export default function CustomersPage() {
   const router = useRouter();
+  const confirm = useConfirm();
+  const customerFormRef = useRef<HTMLDivElement>(null);
+  const productFormRef = useRef<HTMLDivElement>(null);
 
   const [role, setRole] = useState<UserRole>('readonly');
 
@@ -258,6 +258,12 @@ export default function CustomersPage() {
     });
   }
 
+  function openCustomer(customer: Customer) {
+    setSelectedCustomerId(customer.id);
+    editCustomer(customer);
+    customerFormRef.current?.scrollIntoView({ block: 'nearest' });
+  }
+
   function editProduct(product: CustomerProduct) {
     const parsedNotes = parseCustomerProductNotes(product.notes);
 
@@ -270,6 +276,7 @@ export default function CustomersPage() {
       note: parsedNotes.note || '',
       savedSpecification: parsedNotes.savedSpecification ?? null,
     });
+    productFormRef.current?.scrollIntoView({ block: 'nearest' });
   }
 
   async function saveCustomer() {
@@ -321,6 +328,10 @@ export default function CustomersPage() {
 
   async function toggleCustomerActive(customer: Customer) {
     if (!canEdit) {
+      return;
+    }
+
+    if (customer.is_active !== false && !(await confirm('DEACTIVATE CUSTOMER', `Deactivate ${customer.name}? New orders will not offer this customer. Activate brings them back.`))) {
       return;
     }
 
@@ -385,14 +396,18 @@ export default function CustomersPage() {
     }
   }
 
-  async function deleteCustomerProduct(productId: string) {
+  async function deleteCustomerProduct(product: CustomerProduct) {
     if (!canEdit) {
+      return;
+    }
+
+    if (!(await confirm('DELETE PRODUCT', `Delete ${product.name || product.customer_part_ref || 'this product'}? This cannot be undone.`))) {
       return;
     }
 
     try {
       const db = createClient();
-      const { error: deleteError } = await db.from(TABLE_CUSTOMER_PRODUCTS).delete().eq('id', productId);
+      const { error: deleteError } = await db.from(TABLE_CUSTOMER_PRODUCTS).delete().eq('id', product.id);
       if (deleteError) throw deleteError;
 
       await loadData();
@@ -405,14 +420,79 @@ export default function CustomersPage() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⬡"
-      navRight={<ActionButton onClick={() => router.push('/glass')}>ORDER DASHBOARD</ActionButton>}
-      heading="CUSTOMER MANAGEMENT"
-      badge={`${customers.filter((customer) => customer.is_active !== false).length} ACTIVE`}
-      sidebarWidthCh={50}
-      sidebarMobileOrder="top"
-      sidebar={
-        <>
+      heading="CUSTOMERS"
+      actionItems={[
+        {
+          body: 'New Customer',
+          onClick: () => {
+            resetCustomerForm();
+            customerFormRef.current?.scrollIntoView({ block: 'nearest' });
+          },
+        },
+      ]}
+    >
+      {!canEdit && (
+        <Card title="READ ONLY">
+          <Text>Requires admin access.</Text>
+        </Card>
+      )}
+
+      {error && (
+        <Card title="ERROR">
+          <Text>
+            <span className="status-error">{error}</span>
+          </Text>
+        </Card>
+      )}
+
+      <Card title="CUSTOMER LIST">
+        {isLoading ? (
+          <Text>Loading customers...</Text>
+        ) : (
+          <div className="app-scroll-list">
+            <Table data-one-line>
+              <TableRow>
+                <TableColumn style={{ width: '40%' }}>CUSTOMER</TableColumn>
+                <TableColumn style={{ width: '25%' }}>CONTACT</TableColumn>
+                <TableColumn style={{ width: '35%' }}>EMAIL</TableColumn>
+                <TableColumn>PHONE</TableColumn>
+                <TableColumn>STATUS</TableColumn>
+                <TableColumn>ACTIONS</TableColumn>
+              </TableRow>
+
+              {customers.map((customer) => (
+                <TableRow key={customer.id} onOpen={() => openCustomer(customer)}>
+                  <TableColumn data-fill title={customer.name}>
+                    {customer.name}
+                  </TableColumn>
+                  <TableColumn data-fill title={customer.contact_name || undefined}>
+                    {customer.contact_name || '—'}
+                  </TableColumn>
+                  <TableColumn data-fill title={customer.contact_email || undefined}>
+                    {customer.contact_email || '—'}
+                  </TableColumn>
+                  <TableColumn>{customer.phone || '—'}</TableColumn>
+                  <TableColumn>{customer.is_active === false ? <span className="status-pill status-pill-warning">INACTIVE</span> : null}</TableColumn>
+                  <TableColumn>
+                    <ActionButton onClick={() => openCustomer(customer)}>Edit</ActionButton> <ActionButton onClick={() => toggleCustomerActive(customer)}>{customer.is_active === false ? 'Activate' : 'Deactivate'}</ActionButton>
+                  </TableColumn>
+                </TableRow>
+              ))}
+
+              {!customers.length && (
+                <TableRow>
+                  <TableColumn colSpan={6} style={{ textAlign: 'center' }}>
+                    No customers found.
+                  </TableColumn>
+                </TableRow>
+              )}
+            </Table>
+          </div>
+        )}
+      </Card>
+
+      <div className="app-row" style={{ ['--app-row-min' as any]: '36ch' }}>
+        <div ref={customerFormRef}>
           <CardDouble title={customerForm.id ? 'EDIT CUSTOMER' : 'NEW CUSTOMER'}>
             <Input label="CUSTOMER NAME" name="customer_name" value={customerForm.name} onChange={(event) => setCustomerForm((prev) => ({ ...prev, name: event.target.value }))} disabled={!canEdit} />
             <Input label="CONTACT NAME" name="contact_name" value={customerForm.contactName} onChange={(event) => setCustomerForm((prev) => ({ ...prev, contactName: event.target.value }))} disabled={!canEdit} />
@@ -432,66 +512,9 @@ export default function CustomersPage() {
               <ActionButton onClick={resetCustomerForm}>Reset</ActionButton>
             </RowSpaceBetween>
           </CardDouble>
+        </div>
 
-          <CardDouble title="IMPORT FROM XERO">
-            <Text>Xero holds the customer list. In Xero open Contacts, press Export, then choose the file here.</Text>
-            <br />
-            <input type="file" accept=".csv,text/csv" onChange={readImportFile} disabled={!canEdit || isImporting} aria-label="Xero contacts export" />
-
-            {importResult ? (
-              <>
-                <br />
-                <Text>
-                  <span className="status-pill status-pill-success">{importResult}</span>
-                </Text>
-              </>
-            ) : null}
-
-            {importPlan && importReading ? (
-              <>
-                <br />
-                <Text>
-                  {importFileName} holds {importReading.contacts.length} contacts.
-                </Text>
-                <br />
-                <Text>
-                  ADD {importPlan.create.length} &middot; UPDATE {importPlan.update.length} &middot; UNCHANGED {importPlan.unchanged}
-                </Text>
-
-                {/* Xero wins where both hold a value. The operator sees how much of that there is before pressing the button, not after. */}
-                {importPlan.update.some((change) => change.replaced.length) ? (
-                  <Text>
-                    <span className="status-pill status-pill-warning">{importPlan.update.filter((change) => change.replaced.length).length} customers have a value Xero disagrees with. Xero&apos;s value wins.</span>
-                  </Text>
-                ) : null}
-
-                {importPlan.ambiguous.length ? (
-                  <Text>
-                    <span className="status-pill status-pill-warning">{importPlan.ambiguous.length} contacts match two customers of the same name, and are left alone.</span>
-                  </Text>
-                ) : null}
-
-                {importReading.skipped.length ? (
-                  <Text>
-                    <span className="status-pill status-pill-warning">{importReading.skipped.length} rows have no contact name and are skipped.</span>
-                  </Text>
-                ) : null}
-
-                {importReading.postalFallbackLooksLikeBox ? (
-                  <Text>
-                    <span className="status-pill status-pill-warning">{importReading.postalFallbackLooksLikeBox} delivery addresses read as a post office box. No truck goes to one, so check them before dispatch.</span>
-                  </Text>
-                ) : null}
-
-                <br />
-                <RowSpaceBetween>
-                  <ActionButton onClick={runImport}>{isImporting ? 'Importing...' : `Import ${importPlan.create.length + importPlan.update.length} Customers`}</ActionButton>
-                  <ActionButton onClick={clearImport}>Cancel</ActionButton>
-                </RowSpaceBetween>
-              </>
-            ) : null}
-          </CardDouble>
-
+        <div ref={productFormRef}>
           <CardDouble title="CUSTOMER PRODUCTS">
             <CustomerPicker
               label="SELECTED CUSTOMER"
@@ -531,109 +554,80 @@ export default function CustomersPage() {
               <ActionButton onClick={resetProductForm}>Reset</ActionButton>
             </RowSpaceBetween>
           </CardDouble>
+        </div>
 
-          <Card title="SUMMARY">
-            <RowSpaceBetween>
-              <Text>ACTIVE CUSTOMERS</Text>
+        <CardDouble title="IMPORT FROM XERO">
+          <Text>Xero holds the customer list. In Xero open Contacts, press Export, then choose the file here.</Text>
+          <br />
+          <input type="file" accept=".csv,text/csv" onChange={readImportFile} disabled={!canEdit || isImporting} aria-label="Xero contacts export" />
+
+          {importResult ? (
+            <>
+              <br />
               <Text>
-                <span className="status-success">{customers.filter((customer) => customer.is_active !== false).length}</span>
+                <span className="status-pill status-pill-success">{importResult}</span>
               </Text>
-            </RowSpaceBetween>
-            <RowSpaceBetween>
-              <Text>TOTAL PRODUCTS</Text>
-              <Text>{customerProducts.length}</Text>
-            </RowSpaceBetween>
-          </Card>
-        </>
-      }
-      actionItems={[
-        {
-          hotkey: '⌘+S',
-          body: 'Save Customer',
-          onClick: saveCustomer,
-        },
-        {
-          hotkey: '⌘+N',
-          body: 'New Customer',
-          onClick: resetCustomerForm,
-        },
-        {
-          hotkey: '⌘+B',
-          body: 'Back to Orders',
-          onClick: () => router.push('/glass'),
-        },
-      ]}
-    >
-      {!canEdit && (
-        <Card title="READ ONLY">
-          <Text>Requires admin access.</Text>
+            </>
+          ) : null}
+
+          {importPlan && importReading ? (
+            <>
+              <br />
+              <Text>
+                {importFileName} holds {importReading.contacts.length} contacts.
+              </Text>
+              <br />
+              <Text>
+                ADD {importPlan.create.length} &middot; UPDATE {importPlan.update.length} &middot; UNCHANGED {importPlan.unchanged}
+              </Text>
+
+              {/* Xero wins where both hold a value. The operator sees how much of that there is before pressing the button, not after. */}
+              {importPlan.update.some((change) => change.replaced.length) ? (
+                <Text>
+                  <span className="status-pill status-pill-warning">{importPlan.update.filter((change) => change.replaced.length).length} customers have a value Xero disagrees with. Xero&apos;s value wins.</span>
+                </Text>
+              ) : null}
+
+              {importPlan.ambiguous.length ? (
+                <Text>
+                  <span className="status-pill status-pill-warning">{importPlan.ambiguous.length} contacts match two customers of the same name, and are left alone.</span>
+                </Text>
+              ) : null}
+
+              {importReading.skipped.length ? (
+                <Text>
+                  <span className="status-pill status-pill-warning">{importReading.skipped.length} rows have no contact name and are skipped.</span>
+                </Text>
+              ) : null}
+
+              {importReading.postalFallbackLooksLikeBox ? (
+                <Text>
+                  <span className="status-pill status-pill-warning">{importReading.postalFallbackLooksLikeBox} delivery addresses read as a post office box. No truck goes to one, so check them before dispatch.</span>
+                </Text>
+              ) : null}
+
+              <br />
+              <RowSpaceBetween>
+                <ActionButton onClick={runImport}>{isImporting ? 'Importing...' : `Import ${importPlan.create.length + importPlan.update.length} Customers`}</ActionButton>
+                <ActionButton onClick={clearImport}>Cancel</ActionButton>
+              </RowSpaceBetween>
+            </>
+          ) : null}
+        </CardDouble>
+
+        <Card title="SUMMARY">
+          <RowSpaceBetween>
+            <Text>ACTIVE CUSTOMERS</Text>
+            <Text>
+              <span className="status-success">{customers.filter((customer) => customer.is_active !== false).length}</span>
+            </Text>
+          </RowSpaceBetween>
+          <RowSpaceBetween>
+            <Text>TOTAL PRODUCTS</Text>
+            <Text>{customerProducts.length}</Text>
+          </RowSpaceBetween>
         </Card>
-      )}
-
-      {error && (
-        <Card title="ERROR">
-          <Text>
-            <span className="status-error">{error}</span>
-          </Text>
-        </Card>
-      )}
-
-      <Card title="CUSTOMER LIST">
-        {isLoading ? (
-          <Text>Loading customers...</Text>
-        ) : (
-          <Table>
-            <TableRow>
-              <TableColumn style={{ width: '24ch' }}>CUSTOMER</TableColumn>
-              <TableColumn style={{ width: '20ch' }}>CONTACT</TableColumn>
-              <TableColumn style={{ width: '26ch' }}>EMAIL</TableColumn>
-              <TableColumn style={{ width: '16ch' }}>PHONE</TableColumn>
-              <TableColumn style={{ width: '12ch' }}>STATUS</TableColumn>
-              <TableColumn style={{ width: '18ch' }}>ACTIONS</TableColumn>
-            </TableRow>
-
-            {customers.map((customer) => (
-              <TableRow key={customer.id}>
-                <TableColumn>{customer.name}</TableColumn>
-                <TableColumn>{customer.contact_name || '—'}</TableColumn>
-                <TableColumn>{customer.contact_email || '—'}</TableColumn>
-                <TableColumn>{customer.phone || '—'}</TableColumn>
-                <TableColumn>
-                  <span className={activeStatusClassName(customer.is_active)}>{customer.is_active === false ? 'INACTIVE' : 'ACTIVE'}</span>
-                </TableColumn>
-                <TableColumn>
-                  <RowSpaceBetween>
-                    <ActionButton
-                      onClick={() => {
-                        setSelectedCustomerId(customer.id);
-                        editCustomer(customer);
-                      }}
-                    >
-                      Edit
-                    </ActionButton>
-                    <ActionButton
-                      onClick={() => {
-                        setSelectedCustomerId(customer.id);
-                      }}
-                    >
-                      Products
-                    </ActionButton>
-                    <ActionButton onClick={() => toggleCustomerActive(customer)}>{customer.is_active === false ? 'Activate' : 'Deactivate'}</ActionButton>
-                  </RowSpaceBetween>
-                </TableColumn>
-              </TableRow>
-            ))}
-
-            {!customers.length && (
-              <TableRow>
-                <TableColumn colSpan={5} style={{ textAlign: 'center' }}>
-                  No customers found.
-                </TableColumn>
-              </TableRow>
-            )}
-          </Table>
-        )}
-      </Card>
+      </div>
 
       <Card title="PRODUCT LIST">
         <Table>
@@ -659,10 +653,7 @@ export default function CustomersPage() {
                 <TableColumn>{formatCurrency(price)}</TableColumn>
                 <TableColumn>{parsedNotes.note || '—'}</TableColumn>
                 <TableColumn>
-                  <RowSpaceBetween>
-                    <ActionButton onClick={() => editProduct(product)}>Edit</ActionButton>
-                    <ActionButton onClick={() => deleteCustomerProduct(product.id)}>Delete</ActionButton>
-                  </RowSpaceBetween>
+                  <ActionButton onClick={() => editProduct(product)}>Edit</ActionButton> <ActionButton onClick={() => deleteCustomerProduct(product)}>Delete</ActionButton>
                 </TableColumn>
               </TableRow>
             );

@@ -2,7 +2,7 @@
 
 import '@root/global.scss';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import ActionButton from '@components/ActionButton';
@@ -17,7 +17,6 @@ import TableRow from '@components/TableRow';
 import Text from '@components/Text';
 
 import { APP_ROLES, AppRole } from '@utils/authz';
-import { APP_ACCOUNT_SECTION_ITEMS } from '@utils/app-navigation';
 import { CurrentSessionUser, fetchCurrentSessionUser } from '@utils/session-client';
 
 interface ManagedUser {
@@ -85,14 +84,6 @@ export default function TeamAccessPage() {
 
   const isSuperadmin = currentUser?.role === 'superadmin';
   const canInvite = isSuperadmin || currentUser?.effectiveRole === 'superadmin' || currentUser?.effectiveRole === 'admin';
-
-  const badgeText = useMemo(() => {
-    if (!currentUser) {
-      return 'LOADING';
-    }
-
-    return `${currentUser.effectiveRole.toUpperCase()} ACCESS`;
-  }, [currentUser]);
 
   function resetCreateForm() {
     setCreateUsername('');
@@ -339,10 +330,8 @@ export default function TeamAccessPage() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⚙"
       heading="TEAM"
-      sectionNavigationItems={APP_ACCOUNT_SECTION_ITEMS}
-      badge={badgeText}
+      badge={isLoading ? 'LOADING' : undefined}
       sidebarWidthCh={52}
       sidebarMobileOrder="top"
       sidebar={
@@ -466,18 +455,6 @@ export default function TeamAccessPage() {
           ) : null}
         </>
       }
-      actionItems={[
-        {
-          hotkey: '⌘+R',
-          body: 'Reload',
-          onClick: loadAll,
-        },
-        {
-          hotkey: '⌘+B',
-          body: 'Appearance',
-          onClick: () => router.push('/account'),
-        },
-      ]}
     >
       {!isLoading && isSuperadmin ? (
         <Card title="TEAM MEMBERS">

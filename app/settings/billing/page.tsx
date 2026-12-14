@@ -2,7 +2,7 @@
 
 import '@root/global.scss';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import ActionButton from '@components/ActionButton';
@@ -15,7 +15,6 @@ import Table from '@components/Table';
 import TableColumn from '@components/TableColumn';
 import TableRow from '@components/TableRow';
 import Text from '@components/Text';
-import { APP_ACCOUNT_SECTION_ITEMS } from '@utils/app-navigation';
 
 
 interface BillingEstimateResponse {
@@ -88,12 +87,7 @@ export default function BillingSettingsPage() {
   const estimate = status?.estimate || null;
   const defaults = status?.defaults || null;
 
-  const badgeLabel = useMemo(() => {
-    if (!account?.subscription_status) {
-      return 'NOT CONFIGURED';
-    }
-    return account.subscription_status.toUpperCase();
-  }, [account?.subscription_status]);
+  const badgeLabel = account?.subscription_status?.toUpperCase();
 
   async function loadStatus() {
     setIsLoading(true);
@@ -199,9 +193,7 @@ export default function BillingSettingsPage() {
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⚙"
       heading="BILLING"
-      sectionNavigationItems={APP_ACCOUNT_SECTION_ITEMS}
       badge={badgeLabel}
       sidebarWidthCh={46}
       sidebarMobileOrder="top"
@@ -278,18 +270,6 @@ export default function BillingSettingsPage() {
           </CardDouble>
         </>
       }
-      actionItems={[
-        {
-          hotkey: '⌘+R',
-          body: 'Reload',
-          onClick: loadStatus,
-        },
-        {
-          hotkey: '⌘+B',
-          body: 'Costing',
-          onClick: () => router.push('/settings'),
-        },
-      ]}
     >
       <CardDouble title="MONTHLY COST MODEL (AUD)">
         {isLoading || !estimate ? (

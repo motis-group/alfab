@@ -74,22 +74,7 @@ export default function AppSessionIndicator() {
         },
         {
           icon: '⊹',
-          children: 'Costing',
-          href: '/settings',
-        },
-        {
-          icon: '⊹',
-          children: 'Team',
-          href: '/account/team',
-        },
-        {
-          icon: '⊹',
-          children: 'Billing',
-          href: '/settings/billing',
-        },
-        {
-          icon: '⊹',
-          children: isSubmitting ? 'WORKING...' : 'SIGN OUT',
+          children: isSubmitting ? 'Signing out...' : 'Sign out',
           onClick: handleSignOut,
         },
       ]

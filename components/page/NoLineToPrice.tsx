@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 
-import ActionButton from '@components/ActionButton';
 import AppFrame from '@components/page/AppFrame';
 import Card from '@components/Card';
 import Text from '@components/Text';
@@ -20,10 +19,8 @@ export default function NoLineToPrice({ heading, isLoading, error }: { heading: 
   return (
     <AppFrame
       previewPixelSRC="/pixel.gif"
-      logo="⬡"
       heading={heading}
       badge={isLoading ? 'LOADING' : undefined}
-      navRight={<ActionButton onClick={() => router.push('/glass')}>BACK TO QUOTES</ActionButton>}
       actionItems={[{ body: 'New Quote', onClick: () => router.push('/glass/quotes/new') }]}
     >
       {error ? (

@@ -717,6 +717,28 @@ article:has(table[data-one-line]) {
   min-width: 0;
 }
 
+table[data-one-line] td > label {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--theme-line-height-base) * var(--font-size) * 2);
+}
+
+table[data-one-line] td > label:has(input:enabled) {
+  cursor: pointer;
+}
+
+.app-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--app-row-min, 24ch), 1fr));
+  gap: calc(var(--font-size) * var(--theme-line-height-base)) 2ch;
+  align-items: start;
+}
+
+.app-scroll-list {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
 /* Printed window costing sheet. Hidden on screen; printing hides the app around it. */
 .window-costing-sheet {
   display: none;
