@@ -2,6 +2,8 @@
   background: var(--theme-button-foreground);
   color: var(--theme-text);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
   font-weight: 400;
   padding: 0 1ch 0 1ch;
@@ -13,18 +15,23 @@
   background: var(--theme-button-background);
   box-shadow: inset 0 0 0 2px var(--theme-button-foreground);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
   font-weight: 400;
-  padding: 0 1ch 0 1ch;
+  min-height: calc(var(--theme-line-height-base) * var(--font-size) * 2);
+  padding: 0 2ch 0 2ch;
   text-indent: 0ch;
   text-transform: uppercase;
+  white-space: nowrap;
   user-select: none;
 }
 
 .root {
   display: inline-flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
+  vertical-align: middle;
   cursor: pointer;
   outline: 0;
   border: 0;
@@ -56,4 +63,8 @@
   .content {
     background: var(--theme-focused-foreground);
   }
+}
+
+:global(table[data-one-line]) .content {
+  padding: 0 1ch 0 1ch;
 }
